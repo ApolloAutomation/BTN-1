@@ -1,6 +1,6 @@
 substitutions:
   name: apollo-btn-1
-  version: "26.11.15.2"
+  version: "26.12.3.1"
 
   device_description: ${name} made by Apollo Automation - version ${version}.
 
@@ -27,7 +27,9 @@ esphome:
             id: apollo_firmware_version
             state: "${version}"
         - lambda: |-
-            id(deep_sleep_1).set_sleep_duration(id(deep_sleep_sleep_duration).state * 60 * 60 * 1000);
+            // 0 h = wake only on a button press
+            const float h = id(deep_sleep_sleep_duration).state;
+            id(deep_sleep_1).set_sleep_duration(h > 0 ? (uint32_t) (h * 3600000.0f) : UINT32_MAX);
         - if:
             condition:
               or:
@@ -123,6 +125,11 @@ api:
 
       # Check OTA Switch
       - delay: 3s
+      # Let a boot-button hold finish first
+      - wait_until:
+          condition:
+            binary_sensor.is_off: reset_button
+          timeout: 15s
       - if:
           condition:
             or:
@@ -144,12 +151,14 @@ api:
                     - lambda: "return !id(update_hold);"
                     - switch.is_off: prevent_sleep
                     - binary_sensor.is_off: ota_mode
+                    - binary_sensor.is_off: reset_button
                 then:
                   - deep_sleep.enter:
                       id: deep_sleep_1
 
 external_components:
-  - source: github://ApolloAutomation/esphome-battery-component
+  # Pinned so upstream changes can't break releases
+  - source: github://ApolloAutomation/esphome-battery-component@2f24e89a2a4bb02cda63ab074585904cd58247c4
     components: [max17048] #Forked OptionZero
 
 esp32:
@@ -243,7 +252,8 @@ number:
     on_value:
       then:
         - lambda: |-
-            id(deep_sleep_1).set_sleep_duration(x * 60 * 60 * 1000);
+            // 0 h = wake only on a button press
+            id(deep_sleep_1).set_sleep_duration(x > 0 ? (uint32_t) (x * 3600000.0f) : UINT32_MAX);
 
 # Wake-up detection sensors
 text_sensor:
@@ -325,6 +335,8 @@ binary_sensor:
         pullup: true
       ignore_strapping_warning: true
     id: reset_button
+    filters:
+      - delayed_on_off: 20ms
     # Timed on release: tap = status + self-test, 3 s = Prevent Sleep,
     # 10 s = factory reset
     on_press:
@@ -382,7 +394,7 @@ binary_sensor:
           - ON for at most 500ms
           - OFF for at most 0.5s
           - ON for at most 500ms
-          - OFF for at least 0.2s
+          - OFF for at least 0.5s
         then:
           - event.trigger:
               id: button_1_event
@@ -430,7 +442,7 @@ binary_sensor:
           - ON for at most 500ms
           - OFF for at most 0.5s
           - ON for at most 500ms
-          - OFF for at least 0.2s
+          - OFF for at least 0.5s
         then:
           - event.trigger:
               id: button_2_event
@@ -478,7 +490,7 @@ binary_sensor:
           - ON for at most 500ms
           - OFF for at most 0.5s
           - ON for at most 500ms
-          - OFF for at least 0.2s
+          - OFF for at least 0.5s
         then:
           - event.trigger:
               id: button_3_event
@@ -526,7 +538,7 @@ binary_sensor:
           - ON for at most 500ms
           - OFF for at most 0.5s
           - ON for at most 500ms
-          - OFF for at least 0.2s
+          - OFF for at least 0.5s
         then:
           - event.trigger:
               id: button_4_event

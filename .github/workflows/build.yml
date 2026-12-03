@@ -28,7 +28,8 @@ jobs:
         Integrations/ESPHome/BTN-1.yaml
       firmware-names: "1:firmware"
       core-yaml-path: Integrations/ESPHome/Core.yaml
-      esphome-version: stable
+      # Pinned: bump deliberately after hardware testing
+      esphome-version: 2026.11.2
       # Bypass check if manually triggered with bypass option
       check-yaml-changes: ${{ !(github.event_name == 'workflow_dispatch' && github.event.inputs.bypass-yaml-check == 'true') }}
       publish-to-pages: true
